@@ -3,53 +3,70 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#111827" />
+  <meta name="theme-color" content="#fffdfa" />
   <meta name="description" content="A browser Tetris game — playable with keyboard or touch." />
-  <title>Tetris</title>
+  <title>tetris · gianna crisha</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700&family=Jacquard+12&display=swap"
+    rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div class="game-container">
     <div class="panel panel-left">
-      <h1>Tetris</h1>
+      <header class="masthead">
+        <div>
+          <h1>tetris</h1>
+          <p class="domain">giannacrisha.com</p>
+        </div>
+        <button id="themeToggle" type="button" class="theme-toggle" aria-label="Toggle colour theme">
+          <span class="theme-icon" aria-hidden="true"></span>
+        </button>
+      </header>
 
-      <div class="info-box stats">
-        <p><span>Score</span><span id="score">0</span></p>
-        <p><span>Best</span><span id="best">0</span></p>
-        <p><span>Lines</span><span id="lines">0</span></p>
-        <p><span>Level</span><span id="level">1</span></p>
+      <div class="card stats">
+        <p><span class="label">score</span><span class="value" id="score">0</span></p>
+        <p><span class="label">best</span><span class="value" id="best">0</span></p>
+        <p><span class="label">lines</span><span class="value" id="lines">0</span></p>
+        <p><span class="label">level</span><span class="value" id="level">1</span></p>
       </div>
 
-      <div class="info-box previews">
+      <div class="card previews">
         <div class="preview">
-          <h2>Hold</h2>
-          <canvas id="hold" width="96" height="96"></canvas>
+          <h2>hold</h2>
+          <canvas id="hold" width="88" height="88"></canvas>
         </div>
         <div class="preview">
-          <h2>Next</h2>
-          <canvas id="next" width="96" height="96"></canvas>
+          <h2>next</h2>
+          <canvas id="next" width="88" height="88"></canvas>
         </div>
       </div>
 
-      <div class="info-box controls">
-        <h2>Controls</h2>
-        <p><kbd>←</kbd><kbd>→</kbd> Move</p>
-        <p><kbd>↓</kbd> Soft drop</p>
-        <p><kbd>↑</kbd> / <kbd>X</kbd> Rotate CW</p>
-        <p><kbd>Z</kbd> Rotate CCW</p>
-        <p><kbd>Space</kbd> Hard drop</p>
-        <p><kbd>C</kbd> Hold</p>
-        <p><kbd>P</kbd> Pause</p>
-        <p><kbd>R</kbd> Restart</p>
+      <div class="card controls">
+        <h2>controls</h2>
+        <p><kbd>←</kbd><kbd>→</kbd> <span>move</span></p>
+        <p><kbd>↓</kbd> <span>soft drop</span></p>
+        <p><kbd>↑</kbd><kbd>X</kbd> <span>rotate cw</span></p>
+        <p><kbd>Z</kbd> <span>rotate ccw</span></p>
+        <p><kbd>space</kbd> <span>hard drop</span></p>
+        <p><kbd>C</kbd> <span>hold</span></p>
+        <p><kbd>P</kbd> <span>pause</span></p>
+        <p><kbd>R</kbd> <span>restart</span></p>
       </div>
 
-      <button id="restartBtn" type="button">Restart</button>
+      <button id="restartBtn" type="button" class="btn-primary">restart</button>
     </div>
 
     <div class="board-wrap">
       <canvas id="tetris"></canvas>
       <div id="overlay" class="overlay hidden">
-        <div id="overlayText"></div>
+        <div class="overlay-inner">
+          <div id="overlayTitle" class="overlay-title"></div>
+          <div id="overlayNote" class="overlay-note"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -61,8 +78,8 @@
     <button type="button" class="tbtn" data-action="right" aria-label="Move right">→</button>
     <button type="button" class="tbtn" data-action="softDrop" aria-label="Soft drop">↓</button>
     <button type="button" class="tbtn" data-action="hardDrop" aria-label="Hard drop">⤓</button>
-    <button type="button" class="tbtn" data-action="hold" aria-label="Hold piece">Hold</button>
-    <button type="button" class="tbtn" data-action="pause" aria-label="Pause">⏸</button>
+    <button type="button" class="tbtn" data-action="hold" aria-label="Hold piece">hold</button>
+    <button type="button" class="tbtn" data-action="pause" aria-label="Pause">❚❚</button>
   </div>
 
   <script src="script.js"></script>

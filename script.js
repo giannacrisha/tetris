@@ -5,15 +5,33 @@ const ROWS = 20;
 const LOCK_DELAY = 500;   // ms a grounded piece waits before locking
 const MAX_LOCK_RESETS = 15;
 
-const COLORS = {
-  I: "#38bdf8",
-  O: "#facc15",
-  T: "#c084fc",
-  S: "#4ade80",
-  Z: "#f87171",
-  J: "#60a5fa",
-  L: "#fb923c"
+// Earthy palettes drawn from the giannacrisha.com neutrals, one per theme:
+// deep tones read on the cream well, lifted tones on the dark one. Both were
+// checked for contrast against their own background (light min 3.3:1, dark
+// min 4.5:1) and for pairwise separation, so no two pieces get confusable
+// (tightest pair 24 dE light, 20 dE dark).
+const PALETTES = {
+  light: {
+    I: "#48796b",   // verdigris
+    O: "#a7781b",   // ochre
+    T: "#77527e",   // dusty plum
+    S: "#63753a",   // olive
+    Z: "#772218",   // oxblood
+    J: "#3d5573",   // slate indigo
+    L: "#a34d14"    // burnt clay
+  },
+  dark: {
+    I: "#8ab9a9",
+    O: "#dcb04a",
+    T: "#b992c0",
+    S: "#a2b56e",
+    Z: "#c96a51",
+    J: "#7e9bc7",
+    L: "#dd9046"
+  }
 };
+
+let pieceColors = PALETTES.light;
 
 const SHAPES = {
   I: [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]],
@@ -41,8 +59,10 @@ const linesEl = document.getElementById("lines");
 const levelEl = document.getElementById("level");
 const restartBtn = document.getElementById("restartBtn");
 const overlay = document.getElementById("overlay");
-const overlayText = document.getElementById("overlayText");
+const overlayTitle = document.getElementById("overlayTitle");
+const overlayNote = document.getElementById("overlayNote");
 const boardWrap = document.querySelector(".board-wrap");
+const themeToggle = document.getElementById("themeToggle");
 
 let blockSize = 30;
 
@@ -50,6 +70,51 @@ let board, player, nextPiece, holdPiece, bag;
 let score, lines, level, best;
 let dropCounter, dropInterval, lockCounter, lockResets, lastTime;
 let paused, gameOver, holdUsed;
+
+/* ---------- theme ----------
+   The canvas paints with literal colours, so the tokens the CSS owns are
+   read back out of the custom properties whenever the theme changes. */
+
+const THEME_KEY = "tetris.theme";
+const themeColors = { well: "#f3ead9", grid: "rgba(144,100,47,0.13)" };
+
+function readThemeColors() {
+  const cs = getComputedStyle(document.documentElement);
+  const well = cs.getPropertyValue("--well").trim();
+  const grid = cs.getPropertyValue("--grid").trim();
+  if (well) themeColors.well = well;
+  if (grid) themeColors.grid = grid;
+}
+
+function currentTheme() {
+  return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+}
+
+function setTheme(mode, persist = true) {
+  document.documentElement.setAttribute("data-theme", mode);
+  pieceColors = PALETTES[mode] || PALETTES.light;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", mode === "dark" ? "#1a1a1a" : "#fffdfa");
+  if (persist) {
+    try { localStorage.setItem(THEME_KEY, mode); } catch (e) { /* no storage */ }
+  }
+  readThemeColors();
+  if (board) draw();
+}
+
+function initTheme() {
+  let stored = null;
+  try { stored = localStorage.getItem(THEME_KEY); } catch (e) { /* no storage */ }
+  const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+  setTheme(stored || (prefersDark ? "dark" : "light"), false);
+
+  // follow the OS only while the player hasn't picked a side themselves
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", event => {
+    let explicit = null;
+    try { explicit = localStorage.getItem(THEME_KEY); } catch (e) { /* no storage */ }
+    if (!explicit) setTheme(event.matches ? "dark" : "light", false);
+  });
+}
 
 /* ---------- persistence ---------- */
 
@@ -119,11 +184,13 @@ function collide(board, piece, offsetX = 0, offsetY = 0) {
   return false;
 }
 
+// Cells hold the piece letter rather than a colour, so a locked stack
+// repaints correctly when the palette swaps with the theme.
 function merge(board, piece) {
   piece.matrix.forEach((row, y) => {
     row.forEach((value, x) => {
       if (value && y + piece.pos.y >= 0) {
-        board[y + piece.pos.y][x + piece.pos.x] = COLORS[piece.type];
+        board[y + piece.pos.y][x + piece.pos.x] = piece.type;
       }
     });
   });
@@ -159,12 +226,32 @@ function resize() {
   const narrow = window.innerWidth < 760;
   const availW = narrow
     ? window.innerWidth - 24
-    : window.innerWidth - 260 - 72;
-  // On narrow screens reserve room for stats + previews + restart + touch pad
-  // so the whole game fits without scrolling.
-  const availH = narrow
-    ? window.innerHeight - 360
-    : window.innerHeight - 48;
+    : window.innerWidth - 264 - 76;
+
+  // Preview size depends only on the breakpoint, so set it first — the panel
+  // height measured below then already accounts for it.
+  const previewUnit = narrow ? 14 : 22;
+  sizeCanvas(nextCanvas, nextContext, previewUnit * 4, previewUnit * 4, previewUnit);
+  sizeCanvas(holdCanvas, holdContext, previewUnit * 4, previewUnit * 4, previewUnit);
+
+  // Measure the actual surrounding chrome rather than assuming a fixed
+  // reserve, so the well fills whatever height is genuinely left over.
+  let availH;
+  if (narrow) {
+    const container = document.querySelector(".game-container");
+    const cs = getComputedStyle(container);
+    const gaps =
+      parseFloat(cs.rowGap || 0) +
+      parseFloat(cs.paddingTop) +
+      parseFloat(cs.paddingBottom);
+    const chrome =
+      document.querySelector(".panel-left").offsetHeight +
+      document.getElementById("touchControls").offsetHeight +
+      gaps + 4;
+    availH = window.innerHeight - chrome;
+  } else {
+    availH = window.innerHeight - 44;
+  }
 
   blockSize = Math.floor(Math.min(availW / COLS, availH / ROWS));
   blockSize = Math.max(10, Math.min(34, blockSize));
@@ -173,31 +260,51 @@ function resize() {
   boardWrap.style.width = COLS * blockSize + "px";
   boardWrap.style.height = ROWS * blockSize + "px";
 
-  const previewUnit = narrow ? 15 : 22;
-  sizeCanvas(nextCanvas, nextContext, previewUnit * 4, previewUnit * 4, previewUnit);
-  sizeCanvas(holdCanvas, holdContext, previewUnit * 4, previewUnit * 4, previewUnit);
-
   draw();
 }
 
+// Soft-cornered tiles, matching the 8-24px radii used across the site.
+function cellPath(ctx, x, y, inset, radius) {
+  const size = 1 - inset * 2;
+  ctx.beginPath();
+  if (ctx.roundRect) {
+    ctx.roundRect(x + inset, y + inset, size, size, radius);
+  } else {
+    ctx.rect(x + inset, y + inset, size, size);
+  }
+}
+
 function drawCell(ctx, x, y, color) {
+  cellPath(ctx, x, y, 0.045, 0.17);
   ctx.fillStyle = color;
+  ctx.fill();
+
+  // a single soft vertical sheen reads better on warm tones than hard edges
+  ctx.save();
+  ctx.clip();
+  const sheen = ctx.createLinearGradient(x, y, x, y + 1);
+  sheen.addColorStop(0, "rgba(255,255,255,0.24)");
+  sheen.addColorStop(0.55, "rgba(255,255,255,0.03)");
+  sheen.addColorStop(1, "rgba(0,0,0,0.16)");
+  ctx.fillStyle = sheen;
   ctx.fillRect(x, y, 1, 1);
-  // top-left highlight gives the blocks a bit of depth
-  ctx.fillStyle = "rgba(255,255,255,0.22)";
-  ctx.fillRect(x, y, 1, 0.14);
-  ctx.fillRect(x, y, 0.14, 1);
-  ctx.fillStyle = "rgba(0,0,0,0.25)";
-  ctx.fillRect(x, y + 0.86, 1, 0.14);
-  ctx.fillRect(x + 0.86, y, 0.14, 1);
-  ctx.strokeStyle = "rgba(11,16,32,0.9)";
-  ctx.lineWidth = 0.04;
-  ctx.strokeRect(x, y, 1, 1);
+  ctx.restore();
+}
+
+// The ghost is an outline rather than a wash — cleaner on a pale well.
+function drawGhostCell(ctx, x, y, color) {
+  ctx.save();
+  ctx.globalAlpha = 0.42;
+  cellPath(ctx, x, y, 0.12, 0.13);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 0.075;
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawGrid() {
-  context.strokeStyle = "rgba(148,163,184,0.10)";
-  context.lineWidth = 0.03;
+  context.strokeStyle = themeColors.grid;
+  context.lineWidth = 0.025;
   for (let x = 1; x < COLS; x++) {
     context.beginPath();
     context.moveTo(x, 0);
@@ -223,30 +330,29 @@ function drawMatrix(matrix, offset, color, ctx) {
 function drawGhost() {
   const distance = ghostDropDistance();
   if (distance === 0) return;
-  context.save();
-  context.globalAlpha = 0.28;
-  drawMatrix(
-    player.matrix,
-    { x: player.pos.x, y: player.pos.y + distance },
-    COLORS[player.type],
-    context
-  );
-  context.restore();
+  const color = pieceColors[player.type];
+  player.matrix.forEach((row, y) => {
+    row.forEach((value, x) => {
+      if (value) {
+        drawGhostCell(context, x + player.pos.x, y + player.pos.y + distance, color);
+      }
+    });
+  });
 }
 
 function draw() {
-  context.fillStyle = "#0b1020";
+  context.fillStyle = themeColors.well;
   context.fillRect(0, 0, COLS, ROWS);
   drawGrid();
 
   board.forEach((row, y) => {
     row.forEach((cell, x) => {
-      if (cell) drawCell(context, x, y, cell);
+      if (cell) drawCell(context, x, y, pieceColors[cell]);
     });
   });
 
   if (!gameOver) drawGhost();
-  drawMatrix(player.matrix, player.pos, COLORS[player.type], context);
+  drawMatrix(player.matrix, player.pos, pieceColors[player.type], context);
 
   drawPreview(nextContext, nextPiece);
   drawPreview(holdContext, holdPiece);
@@ -255,8 +361,7 @@ function draw() {
 function drawPreview(ctx, piece) {
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.fillStyle = "#0b1020";
-  ctx.fillRect(0, 0, ctx.canvas.width, ctx.canvas.height);
+  ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height);
   ctx.restore();
   if (!piece) return;
 
@@ -271,7 +376,7 @@ function drawPreview(ctx, piece) {
   const offsetX = (4 - (maxX - minX + 1)) / 2 - minX;
   const offsetY = (4 - (maxY - minY + 1)) / 2 - minY;
 
-  drawMatrix(matrix, { x: offsetX, y: offsetY }, COLORS[piece.type], ctx);
+  drawMatrix(matrix, { x: offsetX, y: offsetY }, pieceColors[piece.type], ctx);
 }
 
 /* ---------- game actions ---------- */
@@ -400,14 +505,14 @@ function endGame() {
     saveBest(best);
     updateStats();
   }
-  showOverlay("Game Over<br/><small>Score " + score + " &middot; press R to play again</small>");
+  showOverlay("game over", "score " + score + " · press R to play again");
 }
 
 function togglePause(force) {
   if (gameOver) return;
   paused = force === undefined ? !paused : force;
   if (paused) {
-    showOverlay("Paused<br/><small>press P to resume</small>");
+    showOverlay("paused", "press P to resume");
   } else {
     hideOverlay();
   }
@@ -420,8 +525,9 @@ function updateStats() {
   levelEl.textContent = level;
 }
 
-function showOverlay(message) {
-  overlayText.innerHTML = message;
+function showOverlay(title, note = "") {
+  overlayTitle.textContent = title;
+  overlayNote.textContent = note;
   overlay.classList.remove("hidden");
 }
 
@@ -561,6 +667,11 @@ canvas.addEventListener("pointerup", event => {
   touchStart = null;
 });
 
+themeToggle.addEventListener("click", () => {
+  setTheme(currentTheme() === "dark" ? "light" : "dark");
+  themeToggle.blur();
+});
+
 restartBtn.addEventListener("click", () => {
   restartGame();
   restartBtn.blur();   // otherwise Space would re-trigger the button
@@ -600,6 +711,7 @@ function restartGame() {
 }
 
 best = loadBest();
+initTheme();
 restartGame();
 resize();
 requestAnimationFrame(time => {

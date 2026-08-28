@@ -20,6 +20,24 @@ A browser Tetris game — no build step, no dependencies, just HTML/CSS/JS.
 On touch devices an on-screen button pad appears. You can also play directly on
 the board: tap to rotate, swipe sideways to move, swipe down to drop.
 
+## Design
+
+Styled to match the [giannacrisha.com](https://giannacrisha.com) design system:
+
+- **Type** — Lora for headings, Atkinson Hyperlegible Next for UI, Iosevka for
+  labels and stats, Jacquard 12 as the decorative accent on the overlay
+- **Colour** — `#FFFDFA` paper / `#3D2F1F` ink / `#90642F` gold in light,
+  `#1A1A1A` / `#E8E0D0` / `#D8AF78` in dark
+- **Shape** — soft 8–24px radii, pill buttons, gold-tinted shadows
+
+Light and dark both ship, following your OS by default with a toggle that
+remembers your choice.
+
+The tetrominoes use a warm earthy palette per theme rather than the usual neon.
+Both palettes were checked for contrast against their own board background
+(3.3:1 minimum in light, 4.5:1 in dark) and for pairwise perceptual separation,
+so no two pieces are confusable at speed.
+
 ## Features
 
 - 7-bag randomiser, so you never wait forever for an I-piece
@@ -30,6 +48,7 @@ the board: tap to rotate, swipe sideways to move, swipe down to drop.
 - Level-based speed-up every 10 lines, standard 100/300/500/800 line scoring
 - High score saved in `localStorage`
 - Auto-pauses when the tab loses focus
+- Board sizes itself to the viewport, so it fits a phone without scrolling
 
 ## Running locally
 
