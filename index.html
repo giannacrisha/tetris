@@ -2,44 +2,67 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#111827" />
+  <meta name="description" content="A browser Tetris game — playable with keyboard or touch." />
   <title>Tetris</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div class="game-container">
-    <div class="left-panel">
+    <div class="panel panel-left">
       <h1>Tetris</h1>
-      <div class="info-box">
-        <p><strong>Score:</strong> <span id="score">0</span></p>
-        <p><strong>Lines:</strong> <span id="lines">0</span></p>
-        <p><strong>Level:</strong> <span id="level">1</span></p>
+
+      <div class="info-box stats">
+        <p><span>Score</span><span id="score">0</span></p>
+        <p><span>Best</span><span id="best">0</span></p>
+        <p><span>Lines</span><span id="lines">0</span></p>
+        <p><span>Level</span><span id="level">1</span></p>
       </div>
 
-      <div class="info-box">
-        <h2>Next Piece</h2>
-        <canvas id="next" width="120" height="120"></canvas>
+      <div class="info-box previews">
+        <div class="preview">
+          <h2>Hold</h2>
+          <canvas id="hold" width="96" height="96"></canvas>
+        </div>
+        <div class="preview">
+          <h2>Next</h2>
+          <canvas id="next" width="96" height="96"></canvas>
+        </div>
       </div>
 
       <div class="info-box controls">
         <h2>Controls</h2>
-        <p>← Move Left</p>
-        <p>→ Move Right</p>
-        <p>↓ Soft Drop</p>
-        <p>↑ Rotate</p>
-        <p>Space Hard Drop</p>
-        <p>P Pause</p>
+        <p><kbd>←</kbd><kbd>→</kbd> Move</p>
+        <p><kbd>↓</kbd> Soft drop</p>
+        <p><kbd>↑</kbd> / <kbd>X</kbd> Rotate CW</p>
+        <p><kbd>Z</kbd> Rotate CCW</p>
+        <p><kbd>Space</kbd> Hard drop</p>
+        <p><kbd>C</kbd> Hold</p>
+        <p><kbd>P</kbd> Pause</p>
+        <p><kbd>R</kbd> Restart</p>
       </div>
 
-      <button id="restartBtn">Restart</button>
+      <button id="restartBtn" type="button">Restart</button>
     </div>
 
     <div class="board-wrap">
-      <canvas id="tetris" width="300" height="600"></canvas>
+      <canvas id="tetris"></canvas>
       <div id="overlay" class="overlay hidden">
         <div id="overlayText"></div>
       </div>
     </div>
+  </div>
+
+  <div class="touch-controls" id="touchControls">
+    <button type="button" class="tbtn" data-action="left" aria-label="Move left">←</button>
+    <button type="button" class="tbtn" data-action="rotateCCW" aria-label="Rotate counter-clockwise">↺</button>
+    <button type="button" class="tbtn" data-action="rotateCW" aria-label="Rotate clockwise">↻</button>
+    <button type="button" class="tbtn" data-action="right" aria-label="Move right">→</button>
+    <button type="button" class="tbtn" data-action="softDrop" aria-label="Soft drop">↓</button>
+    <button type="button" class="tbtn" data-action="hardDrop" aria-label="Hard drop">⤓</button>
+    <button type="button" class="tbtn" data-action="hold" aria-label="Hold piece">Hold</button>
+    <button type="button" class="tbtn" data-action="pause" aria-label="Pause">⏸</button>
   </div>
 
   <script src="script.js"></script>
