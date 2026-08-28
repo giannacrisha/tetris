@@ -209,6 +209,13 @@ canvas#next, canvas#hold {
   }
 }
 
+/* the on-screen pad replaces the key legend only when it is actually shown */
+@media (max-width: 759px) and (pointer: coarse) {
+  .panel-left .controls {
+    display: none;
+  }
+}
+
 /* ---- stacked layout for narrow / mobile screens ---- */
 
 @media (max-width: 759px) {
@@ -234,9 +241,6 @@ canvas#next, canvas#hold {
     display: none;
   }
 
-  .panel-left .controls {
-    display: none;   /* on-screen buttons replace the key legend */
-  }
 
   .stats {
     display: flex;
