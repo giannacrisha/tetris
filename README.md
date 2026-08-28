@@ -50,6 +50,15 @@ so no two pieces are confusable at speed.
 - Auto-pauses when the tab loses focus
 - Board sizes itself to the viewport, so it fits a phone without scrolling
 
+## Deploying
+
+Pushing to `main` republishes automatically (GitHub Pages, `main` / root).
+
+Pages serves assets with `cache-control: max-age=600`, so bump the `?v=`
+query on `style.css` and `script.js` in `index.html` whenever either changes —
+otherwise returning visitors keep a stale copy for up to ten minutes and the
+change looks like it never shipped.
+
 ## Running locally
 
 Any static file server works:
