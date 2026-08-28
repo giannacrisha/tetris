@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tetris</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-container">
+    <div class="left-panel">
+      <h1>Tetris</h1>
+      <div class="info-box">
+        <p><strong>Score:</strong> <span id="score">0</span></p>
+        <p><strong>Lines:</strong> <span id="lines">0</span></p>
+        <p><strong>Level:</strong> <span id="level">1</span></p>
+      </div>
+
+      <div class="info-box">
+        <h2>Next Piece</h2>
+        <canvas id="next" width="120" height="120"></canvas>
+      </div>
+
+      <div class="info-box controls">
+        <h2>Controls</h2>
+        <p>← Move Left</p>
+        <p>→ Move Right</p>
+        <p>↓ Soft Drop</p>
+        <p>↑ Rotate</p>
+        <p>Space Hard Drop</p>
+        <p>P Pause</p>
+      </div>
+
+      <button id="restartBtn">Restart</button>
+    </div>
+
+    <div class="board-wrap">
+      <canvas id="tetris" width="300" height="600"></canvas>
+      <div id="overlay" class="overlay hidden">
+        <div id="overlayText"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
